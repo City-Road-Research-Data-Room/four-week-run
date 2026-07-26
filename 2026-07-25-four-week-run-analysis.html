@@ -1,0 +1,703 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>City Road Research — Four-Week MLB Run: Data Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --page:#F4F2EC; --card:#FCFBF8; --ink:#16202E; --text:#3C4450;
+  --muted:#717A86; --faint:#9AA1AB;
+  --line:rgba(22,32,46,0.14); --line-soft:rgba(22,32,46,0.07);
+  --grid:rgba(22,32,46,0.10);
+  --s1:#2E5AAC;   /* cool pole / series 1 — validated light */
+  --s2:#B5893D;   /* warm pole / series 2 — validated light */
+  --neutral:#9AA1AB;
+  --serif:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --page:#101823; --card:#16202E; --ink:#EDEAE0; --text:#C3C9D2;
+    --muted:#9AA1AB; --faint:#7E868F;
+    --line:rgba(237,234,224,0.16); --line-soft:rgba(237,234,224,0.08);
+    --grid:rgba(237,234,224,0.12);
+    --s1:#5B8AD9;  /* validated dark */
+    --s2:#B5893D;  /* validated dark */
+    --neutral:#8A929C;
+  }
+}
+:root[data-theme="dark"]{
+  --page:#101823; --card:#16202E; --ink:#EDEAE0; --text:#C3C9D2;
+  --muted:#9AA1AB; --faint:#7E868F;
+  --line:rgba(237,234,224,0.16); --line-soft:rgba(237,234,224,0.08);
+  --grid:rgba(237,234,224,0.12);
+  --s1:#5B8AD9; --s2:#B5893D; --neutral:#8A929C;
+}
+:root[data-theme="light"]{
+  --page:#F4F2EC; --card:#FCFBF8; --ink:#16202E; --text:#3C4450;
+  --muted:#717A86; --faint:#9AA1AB;
+  --line:rgba(22,32,46,0.14); --line-soft:rgba(22,32,46,0.07);
+  --grid:rgba(22,32,46,0.10);
+  --s1:#2E5AAC; --s2:#B5893D; --neutral:#9AA1AB;
+}
+
+*{box-sizing:border-box;}
+body{margin:0;background:var(--page);color:var(--text);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;line-height:1.55;}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 28px 72px;}
+
+header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;
+  border-bottom:1.5px solid var(--ink);padding-bottom:18px;margin-bottom:10px;flex-wrap:wrap;}
+.wordmark{display:flex;align-items:center;gap:12px;}
+.wm-mark{width:28px;height:28px;position:relative;flex:0 0 auto;}
+.wm-mark span{position:absolute;inset:0;border:2px solid var(--ink);transform:rotate(45deg);border-radius:3px;}
+.wm-mark span:nth-child(2){inset:30%;background:var(--s1);border:none;}
+.wm-txt{font-family:var(--serif);font-weight:600;font-size:20px;color:var(--ink);}
+.wm-txt em{font-style:normal;color:var(--muted);font-weight:400;}
+.top-meta{font-family:var(--mono);font-size:10.5px;letter-spacing:0.14em;color:var(--faint);
+  text-transform:uppercase;text-align:right;line-height:1.9;}
+.themebtn{font-family:var(--mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;
+  background:none;border:1px solid var(--line);color:var(--muted);padding:5px 10px;border-radius:4px;
+  cursor:pointer;margin-top:6px;}
+.themebtn:hover{color:var(--ink);border-color:var(--s1);}
+
+h1.doc{font-family:var(--serif);font-weight:600;font-size:34px;line-height:1.1;
+  letter-spacing:-0.015em;color:var(--ink);margin:26px 0 10px;}
+h1.doc em{font-style:italic;color:var(--s1);font-weight:500;}
+.standfirst{font-size:15.5px;max-width:74ch;color:var(--text);margin:0 0 6px;}
+.standfirst strong{color:var(--ink);font-weight:600;}
+
+section{margin-top:46px;}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--s1);margin-bottom:10px;display:flex;align-items:center;gap:10px;}
+.eyebrow .rn{color:var(--ink);}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--line);max-width:120px;}
+h2{font-family:var(--serif);font-weight:600;font-size:25px;line-height:1.15;color:var(--ink);
+  margin:0 0 12px;letter-spacing:-0.01em;}
+h2 em{font-style:italic;color:var(--s1);font-weight:500;}
+h3{font-family:var(--serif);font-weight:600;font-size:16px;color:var(--ink);margin:24px 0 8px;}
+p{margin:0 0 12px;max-width:78ch;}
+.lead{font-size:15px;}
+
+.callout{background:var(--ink);border-radius:6px;padding:18px 20px;margin:18px 0;}
+.callout p{color:#D8DCE2;margin:0 0 8px;font-size:14.5px;max-width:none;}
+.callout p:last-child{margin-bottom:0;}
+.callout strong{color:#9CB6E6;font-weight:600;}
+.callout .lbl{font-family:var(--mono);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;
+  color:#8FA0B8;display:block;margin-bottom:8px;}
+
+.grid{display:grid;gap:14px;}
+.g2{grid-template-columns:repeat(2,1fr);}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g4{grid-template-columns:repeat(4,1fr);}
+@media(max-width:860px){.g3,.g4{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:560px){.g2,.g3,.g4{grid-template-columns:1fr;}}
+
+.tile{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;}
+.tile .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;}
+.tile .num{font-family:var(--serif);font-weight:600;font-size:27px;line-height:1;color:var(--ink);}
+.tile .num .u{font-family:var(--sans);font-size:11.5px;color:var(--muted);font-weight:500;}
+.tile .cap{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.45;}
+
+.fig{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 14px;margin:18px 0;}
+.fig-h{font-family:var(--serif);font-weight:600;font-size:15.5px;color:var(--ink);margin-bottom:2px;}
+.fig-s{font-size:12.5px;color:var(--muted);margin-bottom:14px;max-width:82ch;}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 12px;}
+.lg{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;color:var(--muted);}
+.sw{width:11px;height:11px;border-radius:2px;flex:0 0 auto;}
+.sw.line{height:3px;border-radius:2px;width:16px;}
+.sw.dash{height:0;width:18px;border-top:2px dashed var(--neutral);border-radius:0;}
+.chartwrap{width:100%;overflow-x:auto;}
+/* Wide tables scroll inside their own box — the page body must never scroll sideways. */
+.tablewrap{width:100%;overflow-x:auto;}
+.tablewrap table{min-width:520px;}
+svg{display:block;max-width:100%;height:auto;}
+.axlbl{font-family:var(--mono);font-size:10px;fill:var(--muted);}
+.axttl{font-family:var(--mono);font-size:10px;fill:var(--muted);letter-spacing:0.08em;text-transform:uppercase;}
+.dlbl{font-family:var(--mono);font-size:10px;font-weight:600;}
+.note{font-family:var(--mono);font-size:10.5px;color:var(--faint);line-height:1.6;margin-top:10px;}
+
+table{width:100%;border-collapse:collapse;margin-top:6px;}
+caption{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:0.14em;
+  text-transform:uppercase;color:var(--muted);padding-bottom:8px;}
+th{font-family:var(--mono);font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--ink);white-space:nowrap;}
+td{padding:7px 10px;border-bottom:1px solid var(--line-soft);font-size:12.5px;}
+th.n,td.n{text-align:right;font-family:var(--mono);font-size:11.5px;}
+tbody tr:last-child td{border-bottom:none;}
+.pos{color:var(--s1);font-weight:600;}
+.neg{color:var(--s2);font-weight:600;}
+
+ul.clean{margin:0 0 14px;padding-left:0;list-style:none;}
+ul.clean li{position:relative;padding-left:18px;margin-bottom:9px;max-width:78ch;}
+ul.clean li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;
+  border-radius:50%;background:var(--s1);}
+ul.num{margin:0 0 14px;padding-left:20px;}
+ul.num li{margin-bottom:11px;max-width:78ch;}
+
+.finding{border-left:3px solid var(--s2);padding:2px 0 2px 16px;margin:16px 0;}
+.finding .ft{font-family:var(--serif);font-weight:600;font-size:14.5px;color:var(--ink);margin-bottom:4px;}
+.finding p{font-size:13.5px;margin:0;}
+
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:#EDEAE0;
+  font-family:var(--mono);font-size:11px;padding:8px 11px;border-radius:5px;
+  opacity:0;transition:opacity .12s;z-index:60;line-height:1.6;white-space:nowrap;
+  box-shadow:0 6px 20px rgba(0,0,0,.28);}
+.hit{cursor:crosshair;}
+
+footer{margin-top:56px;border-top:1px solid var(--line);padding-top:16px;
+  font-family:var(--mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--faint);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="wordmark">
+    <div class="wm-mark"><span></span><span></span></div>
+    <div class="wm-txt">City Road <em>Research</em></div>
+  </div>
+  <div class="top-meta">
+    Private &amp; Confidential<br>
+    Internal Research Note · 25 July 2026
+    <br><button class="themebtn" id="tbtn">Toggle theme</button>
+  </div>
+</header>
+
+<h1 class="doc">What four weeks of MLB market data <em>actually</em> says.</h1>
+<p class="standfirst">A first full analysis of the completed collection run: <strong>66&nbsp;GB</strong>, <strong>9.0&nbsp;million trades</strong> across Polymarket and Kalshi, and <strong>20,526 resolved markets</strong>. The headline result is a real, measurable pricing bias — and a spread that makes it untradeable the obvious way. That combination points the strategy somewhere specific.</p>
+
+<!-- ═══════════════ EXEC SUMMARY ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">00</span> — Executive Summary</div>
+  <div class="callout">
+    <span class="lbl">The through-line</span>
+    <p>1 · Prediction-market prices in this dataset show a clean, symmetric <strong>favourite–longshot bias</strong>: longshots are overpriced by up to 14 points, favourites underpriced by up to 14 points. Measured properly on order-book mids, the pattern is textbook and internally coherent.</p>
+    <p>2 · But the mean bid-ask spread on these markets is <strong>28 cents</strong>. The bias is worth ~8–14¢; crossing a 28¢ spread costs ~14¢ each way. <strong>The edge is real and is smaller than the toll to reach it.</strong></p>
+    <p>3 · Meanwhile <strong>85% of Polymarket flow is buying</strong>, and it buys at the ask. That is precisely the uninformed, one-directional flow a liquidity provider wants to sell into — and our markout snapshot shows Polymarket maker fills roughly break-even while Kalshi maker fills are adversely selected.</p>
+    <p>4 · Conclusion: on this evidence the opportunity is <strong>maker-side spread capture on Polymarket</strong> — not directional bets on the bias, and not yet cross-venue arbitrage, which produced 97% of its executable signals inside a single two-day window and almost nothing in the eleven days after.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ I · RUN OVERVIEW ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">I</span> — The Dataset</div>
+  <h2>What we <em>collected</em>.</h2>
+  <p class="lead">The approved four-week run ended on schedule: a systemd job stopped the collector at 16:15 UTC on 24 July. Dense collection covers roughly 25 June – 24 July 2026; earlier rows are sparse historical backfill and are excluded from the daily series below.</p>
+
+  <div class="grid g4">
+    <div class="tile"><div class="lbl">Database</div><div class="num">66 <span class="u">GB</span></div><div class="cap">SQLite, single file, WAL mode</div></div>
+    <div class="tile"><div class="lbl">Trades captured</div><div class="num">9.03 <span class="u">M</span></div><div class="cap">870,618 Polymarket · 8,155,279 Kalshi</div></div>
+    <div class="tile"><div class="lbl">Markets tracked</div><div class="num">154,335</div><div class="cap">25,799 Polymarket · 128,536 Kalshi</div></div>
+    <div class="tile"><div class="lbl">Resolved markets</div><div class="num">20,526</div><div class="cap">Outcome recoverable from raw payload</div></div>
+  </div>
+  <div class="grid g4" style="margin-top:14px;">
+    <div class="tile"><div class="lbl">PM notional</div><div class="num">$154 <span class="u">M</span></div><div class="cap">Sum of price × size, Polymarket</div></div>
+    <div class="tile"><div class="lbl">Games covered</div><div class="num">548</div><div class="cap">MLB game records</div></div>
+    <div class="tile"><div class="lbl">Statcast pitches</div><div class="num">107,881</div><div class="cap">Through 18 July · unused in this note</div></div>
+    <div class="tile"><div class="lbl">Cross-venue links</div><div class="num">416</div><div class="cap">Matched PM↔Kalshi market pairs</div></div>
+  </div>
+
+  <div class="fig">
+    <div class="fig-h">Polymarket trades per day</div>
+    <div class="fig-s">Volume is entirely game-driven. The collapse across 13–16 July — a ~87% drop from the surrounding baseline — is the MLB All-Star break, which doubles as a clean natural validation that the pipeline tracks real match activity rather than drifting.</div>
+    <div class="chartwrap"><svg id="c-vol" viewBox="0 0 760 300" role="img" aria-label="Daily Polymarket trade counts, 25 June to 24 July 2026, showing a sharp dip during the All-Star break"></svg></div>
+    <div class="note">Source: <span style="font-family:var(--mono)">trades</span> table, grouped by UTC date. Peak 52,928 (5 July); All-Star trough 3,279 (15 July).</div>
+  </div>
+</section>
+
+<!-- ═══════════════ II · CALIBRATION ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">II</span> — Principal Finding</div>
+  <h2>Are these markets <em>right</em>?</h2>
+  <p class="lead">The most valuable question a prediction-market dataset can answer: when a market says 30%, does the thing happen 30% of the time? Outcomes are not stored in the resolution table's own columns — but they are present in the raw payload, so this is answerable. For 2,287 binary markets we compared the <strong>last order-book mid before resolution</strong> against what actually happened.</p>
+
+  <p>The result is a textbook <strong>favourite–longshot bias</strong>, and it is symmetric — which is what a genuine effect must look like here, since the two sides of a binary market sum to one. Longshots systematically win less often than their price implies; favourites systematically win more often.</p>
+
+  <div class="fig">
+    <div class="fig-h">Calibration: implied probability vs. actual outcome frequency</div>
+    <div class="fig-s">Each point is a price bucket. The dashed diagonal is perfect calibration. Points below the line = overpriced; above = underpriced. The curve crosses the line near 50%, bowing below it for longshots and above it for favourites.</div>
+    <div class="legend">
+      <span class="lg"><span class="sw dash"></span>Perfect calibration</span>
+      <span class="lg"><span class="sw line" style="background:var(--s1)"></span>Observed (2,287 markets)</span>
+    </div>
+    <div class="chartwrap"><svg id="c-cal" viewBox="0 0 760 440" role="img" aria-label="Calibration plot: observed outcome frequency versus implied probability, showing longshots below the diagonal and favourites above"></svg></div>
+    <div class="note">Brier score 0.1005 across 4,574 resolved outcomes (0.25 = coin-flip baseline). Mean of (Yes&nbsp;+&nbsp;No) mids = 1.0000, confirming the price measure is internally coherent.</div>
+  </div>
+
+  <div class="fig">
+    <div class="fig-h">Mispricing by price bucket</div>
+    <div class="fig-s">The same data as a gap: actual frequency minus implied probability. Gold bars below zero are overpriced (you would lose buying them); blue bars above zero are underpriced.</div>
+    <div class="legend">
+      <span class="lg"><span class="sw" style="background:var(--s2)"></span>Overpriced — actual below implied</span>
+      <span class="lg"><span class="sw" style="background:var(--s1)"></span>Underpriced — actual above implied</span>
+    </div>
+    <div class="chartwrap"><svg id="c-gap" viewBox="0 0 760 330" role="img" aria-label="Diverging bar chart of calibration gap by price bucket"></svg></div>
+    <div class="note">Direction flips cleanly at the 0.50 boundary. The 0.30–0.40 bucket (−3.3pp, n=153) is the one materially off-trend.</div>
+  </div>
+
+  <div class="fig">
+    <div class="tablewrap">
+      <table>
+        <caption>Table 1 · Calibration detail — order-book mids, last book before resolution</caption>
+        <thead><tr><th>Price bucket</th><th class="n">Observations</th><th class="n">Implied</th><th class="n">Actual</th><th class="n">Gap</th><th>Reading</th></tr></thead>
+        <tbody id="tb-cal"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ III · THE SPREAD ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">III</span> — The Constraint</div>
+  <h2>Why that edge is <em>not</em> a trade.</h2>
+  <p class="lead">A 14-point mispricing sounds enormous. Before acting on it, the relevant question is what it costs to reach — and here the answer disqualifies the obvious version of the trade.</p>
+
+  <div class="grid g3">
+    <div class="tile"><div class="lbl">Mean bid-ask spread</div><div class="num" style="color:var(--s2)">28.2¢</div><div class="cap">Across resolved MLB markets with a two-sided book</div></div>
+    <div class="tile"><div class="lbl">Best observed edge</div><div class="num" style="color:var(--s1)">13.6¢</div><div class="cap">Largest calibration gap (0.70–0.80 bucket)</div></div>
+    <div class="tile"><div class="lbl">Cost to cross</div><div class="num">~14.1¢</div><div class="cap">Half-spread, one direction, before fees</div></div>
+  </div>
+
+  <div class="callout">
+    <span class="lbl">What this means</span>
+    <p>Taking liquidity to harvest the bias costs roughly <strong>the entire size of the bias</strong> before you add Polymarket's 300bps taker fee. As a directional strategy — "buy underpriced favourites" — this dataset does not support it. The bias is a description of where mid-prices sit, not an executable edge.</p>
+    <p>It flips, though, when you are the one <em>quoting</em> the 28¢ spread rather than paying it. That is the same conclusion the flow and markout evidence reaches independently.</p>
+  </div>
+  <p class="note" style="max-width:78ch">Caveat worth stating plainly: 28.2¢ is a mean across heterogeneous markets, and the sample includes wide, thin player-prop books that inflate it. Liquid game moneylines are certainly tighter. A per-market-type spread breakdown is the obvious next measurement, and it could change the sizing of this conclusion — though not its direction.</p>
+</section>
+
+<!-- ═══════════════ IV · FLOW ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">IV</span> — Flow Composition</div>
+  <h2>Who is on the <em>other side</em>.</h2>
+  <p class="lead">Two structural facts about Polymarket flow, both directly relevant to whether market making is viable.</p>
+
+  <div class="grid g2">
+    <div class="tile"><div class="lbl">Buy-side skew</div><div class="num">84.8<span class="u">% BUY</span></div><div class="cap">738,010 buys vs 132,608 sells. Flow is overwhelmingly one-directional and pays the ask.</div></div>
+    <div class="tile"><div class="lbl">Notional in clips ≥1,000</div><div class="num">83.5<span class="u">%</span></div><div class="cap">From just 4.6% of trades. Retail dominates count; size dominates value.</div></div>
+  </div>
+
+  <div class="fig">
+    <div class="fig-h">The barbell: trade count vs. notional value by size</div>
+    <div class="fig-s">Trades under 10 contracts are 41.7% of all activity but 0.6% of the money. Trades of 1,000+ are 4.6% of activity and 83.5% of the money. Two different populations share one book.</div>
+    <div class="legend">
+      <span class="lg"><span class="sw" style="background:var(--s1)"></span>Share of trade count</span>
+      <span class="lg"><span class="sw" style="background:var(--s2)"></span>Share of notional</span>
+    </div>
+    <div class="chartwrap"><svg id="c-size" viewBox="0 0 760 340" role="img" aria-label="Grouped bar chart comparing share of trade count against share of notional by trade size bucket"></svg></div>
+    <div class="note">Both series are percentages on one axis. Source: 870,618 Polymarket trades, $154.4M total notional.</div>
+  </div>
+
+  <div class="finding">
+    <div class="ft">Why the buy skew matters more than it looks</div>
+    <p>It also explains a measurement trap we hit. Measuring calibration with <em>traded prices</em> instead of book mids produced an apparent 26-point overpricing on <em>both</em> sides of every market — impossible on its face. The cause: with 85% of prints being buys at the ask, both Yes and No look rich, and matched Yes+No traded prices summed to <strong>1.14</strong> rather than 1.00. Switching to order-book mids brought that sum to exactly 1.0000 and produced the coherent, symmetric result in Section II. The first answer was an artifact of the flow skew.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ V · MARKOUTS ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">V</span> — Execution Quality</div>
+  <h2>Would our quotes <em>survive</em>?</h2>
+  <p class="lead">Markout measures what happens to the price after someone trades against a resting quote. Positive means the maker kept the spread; negative means the taker was informed and the maker was run over. This is the direct test of whether market making is viable per venue.</p>
+
+  <div class="fig">
+    <div class="fig-h">Maker markout at 1 minute, by venue and market type</div>
+    <div class="fig-s">Snapshot from a rolling six-hour window, 12 July 2026 — indicative, not a full-run statistic. Blue bars to the right are favourable to the liquidity provider; gold bars to the left indicate adverse selection.</div>
+    <div class="legend">
+      <span class="lg"><span class="sw" style="background:var(--s1)"></span>Maker retains edge</span>
+      <span class="lg"><span class="sw" style="background:var(--s2)"></span>Adversely selected</span>
+    </div>
+    <div class="chartwrap"><svg id="c-mk" viewBox="0 0 760 330" role="img" aria-label="Diverging bar chart of maker markout in cents by venue and market type"></svg></div>
+    <div class="note">Polymarket aggregate +0.13¢ over 1,920 maker fills; Kalshi aggregate −1.56¢ over 4,509 fills. Kalshi figures are pre-Kalshi-fee — its fee schedule is still a placeholder in the data.</div>
+  </div>
+
+  <div class="callout">
+    <span class="lbl">Interpretation</span>
+    <p>The two venues look structurally different. <strong>Polymarket maker fills roughly break even</strong> — consistent with flow that is uninformed and directional. <strong>Kalshi maker fills lose money</strong>, worst of all in inning markets at −5.46¢, consistent with informed participants picking off stale quotes.</p>
+    <p>Read alongside Section III, this is the core of the case: the venue where the spread is wide and the flow is uninformed is the venue to quote. The venue where takers are sharp is the venue to <em>read</em>, not to make markets on.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ VI · DISLOCATIONS ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">VI</span> — Cross-Venue</div>
+  <h2>The arbitrage that <em>mostly isn't</em>.</h2>
+  <p class="lead">Across the run the scanner recorded 6,817 cross-venue observations, of which 345 were executable (a positive edge after crossing both books). The distribution over time is the finding.</p>
+
+  <div class="grid g3">
+    <div class="tile"><div class="lbl">Executable signals</div><div class="num">345</div><div class="cap">Of 6,817 total observations</div></div>
+    <div class="tile"><div class="lbl">Concentrated in 2 days</div><div class="num" style="color:var(--s2)">97<span class="u">%</span></div><div class="cap">336 of 345 fell on 29–30 June</div></div>
+    <div class="tile"><div class="lbl">Mean edge when present</div><div class="num">10.8¢</div><div class="cap">Fee-adjusted, on executable observations</div></div>
+  </div>
+
+  <div class="fig">
+    <div class="fig-h">Executable cross-venue signals per day</div>
+    <div class="fig-s">Nearly all executable edge appears in a single two-day burst at the start of the run, then effectively disappears — 9 signals across the following eleven days despite thousands of observations.</div>
+    <div class="chartwrap"><svg id="c-dis" viewBox="0 0 760 300" role="img" aria-label="Bar chart of executable cross-venue signals per day, heavily concentrated on 29 and 30 June"></svg></div>
+    <div class="note">1–12 July is a genuine blank: a scanner defect recorded zero observations in that period. It was diagnosed and fixed on 13 July, so absence there is a data gap, not a market observation.</div>
+  </div>
+
+  <p>Two readings are possible and this dataset cannot separate them: either the early burst was a genuine inefficiency that has since been competed away, or it reflects unusual conditions in the run's first days. Either way, <strong>the honest conclusion is that cross-venue arbitrage is not currently a repeatable source of edge here</strong> — and the 8 signals on 19 July were a single stale quote in one market re-detected every 15 minutes, not eight opportunities.</p>
+</section>
+
+<!-- ═══════════════ VII · MICROSTRUCTURE ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">VII</span> — A Second-Order Finding</div>
+  <h2>Liquidity <em>abandons</em> the losing side.</h2>
+  <p class="lead">An incidental measurement with real consequences for modelling. For resolved markets, we timed the final trade on each side relative to resolution.</p>
+
+  <div class="grid g2">
+    <div class="tile"><div class="lbl">Winning side · last trade</div><div class="num">19.6 <span class="u">min before</span></div><div class="cap">n = 10,432 · keeps trading toward certainty</div></div>
+    <div class="tile"><div class="lbl">Losing side · last trade</div><div class="num" style="color:var(--s2)">75.0 <span class="u">min before</span></div><div class="cap">n = 6,113 · nearly 4× staler</div></div>
+  </div>
+
+  <p>Once an outcome becomes clear, participants stop trading the side heading to zero while continuing to trade the side converging on one. The practical implications: last-trade price is a <strong>systematically stale</strong> estimator on losing sides, any backtest using it will be biased, and a quote left resting on a dying outcome will sit unfilled precisely when you most want out. It is also a reason to prefer book mids over prints throughout.</p>
+</section>
+
+<!-- ═══════════════ VIII · INFRASTRUCTURE ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">VIII</span> — Data Infrastructure</div>
+  <h2>What needs <em>fixing</em>.</h2>
+  <p class="lead">Five defects and gaps surfaced during this analysis. The first two are outright bugs found while producing this note, including one I introduced.</p>
+
+  <ul class="num">
+    <li><strong>Resolution outcomes are never extracted.</strong> All 20,526 rows in <span style="font-family:var(--mono);font-size:12px">market_resolutions</span> have empty <span style="font-family:var(--mono);font-size:12px">resolved_outcome</span> and <span style="font-family:var(--mono);font-size:12px">winning_token_id</span> — yet the winner <em>is</em> present in the stored raw payload. Every analysis in Section II required parsing JSON to recover it. This is a small parser fix that unblocks all outcome-based validation, and until it lands the dashboard's post-mortem panel cannot display outcomes.</li>
+    <li><strong>A timestamp unit mismatch, mine.</strong> <span style="font-family:var(--mono);font-size:12px">resolved_at</span> is stored in <em>milliseconds</em> while <span style="font-family:var(--mono);font-size:12px">trades.timestamp</span> is in <em>seconds</em>. The dashboard's post-mortem code multiplies the already-millisecond value by 1,000 again — a live bug in shipped code that needs correcting. It also silently invalidated my own first calibration run.</li>
+    <li><strong>Kalshi per-game order books are thin.</strong> Kalshi's <span style="font-family:var(--mono);font-size:12px">top_of_book_ticks</span> carries only a couple of season-long tickers; per-game books live elsewhere and stream only during games. Any book-based cross-venue work is near-blind outside game windows. If book-based signals matter, Kalshi book capture needs to be materially denser.</li>
+    <li><strong>Moneyline, total and run-line links produce no detections.</strong> 300 such links now exist after a refresh, but a direct scan over the post-refresh window returned zero non-inning matches. Every dislocation in the dataset is an inning market. Root cause unconfirmed — this is the most likely place additional edge is hiding, simply because it is the part of the market we currently cannot see.</li>
+    <li><strong>Statcast is collected but unexploited.</strong> 107,881 pitches sit unused by any analysis here. It is the only genuinely proprietary-shaped asset in the dataset and the natural raw material for the asymmetric-data thesis.</li>
+  </ul>
+</section>
+
+<!-- ═══════════════ IX · CAVEATS ═══════════════ -->
+<section>
+  <div class="eyebrow"><span class="rn">IX</span> — Methodology &amp; Limits</div>
+  <h2>How much to <em>trust</em> this.</h2>
+  <ul class="clean">
+    <li><strong>Calibration sample is 11% of resolved markets.</strong> 2,287 of 20,526 had a two-sided order book on both tokens before resolution. Those are, by construction, the better-covered markets — a selection effect that could flatter or distort the curve. The internal coherence check (mids summing to 1.0000) constrains but does not eliminate this.</li>
+    <li><strong>Markouts are a six-hour snapshot</strong> from 12 July, not a full-run statistic, and the two venues' fills are not matched on market or time. Treat the direction as informative and the magnitude as provisional.</li>
+    <li><strong>Kalshi fees are unmodelled</strong> — a placeholder in the data. All Kalshi economics here are pre-fee and therefore flattering.</li>
+    <li><strong>The 28¢ spread is a mean over mixed market types</strong>, inflated by thin player props. A per-type breakdown is required before sizing anything.</li>
+    <li><strong>Nothing here is executed PnL.</strong> Every figure is derived from observed prices and outcomes, not from fills we achieved. Displayed size is not capturable size.</li>
+    <li><strong>One month, one sport, one season-phase.</strong> No claim in this note should be assumed to generalise across sports or across the season without re-measurement.</li>
+  </ul>
+
+  <h3>Recommended next measurements</h3>
+  <ul class="clean">
+    <li>Spread and depth by market type, so the Section III constraint can be sized rather than asserted.</li>
+    <li>Markouts over the full run once outcome extraction is fixed, replacing the snapshot with a real distribution.</li>
+    <li>The unresolved moneyline/total/run-line detection gap — the largest known blind spot.</li>
+    <li>A maker-side simulation on Polymarket: quote inside the 28¢ spread, sell into the 85% buy flow, and measure whether the break-even markout survives fees and realistic fill assumptions.</li>
+  </ul>
+</section>
+
+<footer>
+  <span>City Road Research Ltd. · Internal research note · Not an offer or investment advice</span>
+  <span>Source: live.sqlite · run ended 24 Jul 2026</span>
+</footer>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+/* ── theme toggle ─────────────────────────────── */
+const root = document.documentElement;
+document.getElementById('tbtn').onclick = () => {
+  const cur = root.getAttribute('data-theme')
+    || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+  drawAll();
+};
+const css = v => getComputedStyle(root).getPropertyValue(v).trim();
+
+/* ── tooltip ──────────────────────────────────── */
+const tip = document.getElementById('tip');
+function bindTip(el, html){
+  el.classList.add('hit');
+  el.addEventListener('mousemove', e => {
+    tip.innerHTML = html;
+    tip.style.opacity = 1;
+    const pad = 14;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    const r = tip.getBoundingClientRect();
+    if (x + r.width > innerWidth - 8) x = e.clientX - r.width - pad;
+    if (y + r.height > innerHeight - 8) y = e.clientY - r.height - pad;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  el.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+}
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function mk(tag, attrs, parent){
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clear(id){ const s = document.getElementById(id); while(s.firstChild) s.removeChild(s.firstChild); return s; }
+
+/* ── DATA ─────────────────────────────────────── */
+const CAL = [
+  {lo:0.00,hi:0.05,n:499,imp:0.0082,act:0.0000},
+  {lo:0.05,hi:0.10,n:99, imp:0.0824,act:0.0202},
+  {lo:0.10,hi:0.20,n:816,imp:0.1251,act:0.0343},
+  {lo:0.20,hi:0.30,n:115,imp:0.2677,act:0.1304},
+  {lo:0.30,hi:0.40,n:153,imp:0.3599,act:0.3268},
+  {lo:0.40,hi:0.50,n:559,imp:0.4607,act:0.3417},
+  {lo:0.50,hi:0.60,n:638,imp:0.5324,act:0.6364},
+  {lo:0.60,hi:0.70,n:166,imp:0.6370,act:0.6687},
+  {lo:0.70,hi:0.80,n:112,imp:0.7305,act:0.8661},
+  {lo:0.80,hi:0.90,n:707,imp:0.8706,act:0.9604},
+  {lo:0.90,hi:0.95,n:211,imp:0.9083,act:0.9905},
+  {lo:0.95,hi:1.00,n:499,imp:0.9918,act:1.0000},
+];
+const VOL = [
+  ['06-25',11889],['06-26',14818],['06-27',31053],['06-28',46358],['06-29',16777],['06-30',35228],
+  ['07-01',41345],['07-02',34905],['07-03',25998],['07-04',36182],['07-05',52928],['07-06',19673],
+  ['07-07',27656],['07-08',33392],['07-09',43299],['07-10',26480],['07-11',48735],['07-12',35644],
+  ['07-13',4736],['07-14',5699],['07-15',3279],['07-16',5717],['07-17',13795],['07-18',41533],
+  ['07-19',33606],['07-20',16606],['07-21',28838],['07-22',37772],['07-23',24581],['07-24',6025],
+];
+const SIZE = [
+  {b:'<10',      cnt:363289, not:964773},
+  {b:'10–50',    cnt:281362, not:3586709},
+  {b:'50–100',   cnt:70814,  not:2664293},
+  {b:'100–500',  cnt:94948,  not:10453344},
+  {b:'500–1k',   cnt:20425,  not:7822188},
+  {b:'1k+',      cnt:39780,  not:128934736},
+];
+const MK = [
+  {lab:'PM · inning',      v:+0.92, n:92},
+  {lab:'PM · game total',  v:+0.48, n:255},
+  {lab:'PM · run line',    v:+0.03, n:122},
+  {lab:'PM · moneyline',   v:-0.01, n:1329},
+  {lab:'KA · champ future',v:-0.38, n:983},
+  {lab:'KA · run line',    v:-0.92, n:764},
+  {lab:'KA · other MLB',   v:-1.35, n:337},
+  {lab:'KA · player prop', v:-1.43, n:1618},
+  {lab:'KA · inning',      v:-5.46, n:514},
+];
+const DIS = [
+  ['06-29',272],['06-30',64],['07-13',1],['07-15',0],['07-16',0],['07-17',0],
+  ['07-18',0],['07-19',8],['07-20',0],['07-21',0],['07-22',0],['07-23',0],['07-24',0],
+];
+const fmt = n => n.toLocaleString('en-US');
+const pp  = v => (v>=0?'+':'') + (v*100).toFixed(2) + 'pp';
+
+/* ── 1 · daily volume (area + line) ───────────── */
+function drawVol(){
+  const s = clear('c-vol'), W=760,H=300, L=62,R=18,T=18,B=54;
+  const pw=W-L-R, ph=H-T-B, max=55000;
+  const X = i => L + (pw*i)/(VOL.length-1);
+  const Y = v => T + ph - (v/max)*ph;
+  // All-Star band (13–16 July = indices 18..21)
+  mk('rect',{x:X(18)-6,y:T,width:X(21)-X(18)+12,height:ph,
+    fill:css('--s2'),opacity:0.09},s);
+  mk('text',{x:(X(18)+X(21))/2,y:T+16,'text-anchor':'middle',
+    class:'axlbl',fill:css('--s2')},s).textContent='All-Star break';
+  // grid + y labels
+  [0,10000,20000,30000,40000,50000].forEach(v=>{
+    mk('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:css('--grid'),'stroke-width':1},s);
+    mk('text',{x:L-10,y:Y(v)+3.5,'text-anchor':'end',class:'axlbl'},s)
+      .textContent = v===0?'0':(v/1000)+'k';
+  });
+  // area
+  let d='M '+X(0)+' '+Y(VOL[0][1]);
+  VOL.forEach((p,i)=>{ if(i) d+=' L '+X(i)+' '+Y(p[1]); });
+  const fill=d+' L '+X(VOL.length-1)+' '+(T+ph)+' L '+X(0)+' '+(T+ph)+' Z';
+  mk('path',{d:fill,fill:css('--s1'),opacity:0.13},s);
+  mk('path',{d:d,fill:'none',stroke:css('--s1'),'stroke-width':2,
+    'stroke-linejoin':'round','stroke-linecap':'round'},s);
+  // x labels every 5th + the final date (5-apart spacing keeps the last two from colliding)
+  VOL.forEach((p,i)=>{
+    if(i%5===0||i===VOL.length-1)
+      mk('text',{x:X(i),y:T+ph+18,'text-anchor':'middle',class:'axlbl'},s).textContent=p[0];
+  });
+  mk('text',{x:L,y:H-8,class:'axttl'},s).textContent='Trades per day · 2026';
+  // hover dots
+  VOL.forEach((p,i)=>{
+    const c=mk('circle',{cx:X(i),cy:Y(p[1]),r:9,fill:'transparent'},s);
+    bindTip(c, '<b>'+p[0]+'</b><br>'+fmt(p[1])+' trades');
+    mk('circle',{cx:X(i),cy:Y(p[1]),r:2.5,fill:css('--s1')},s);
+  });
+}
+
+/* ── 2 · calibration plot ─────────────────────── */
+function drawCal(){
+  const s = clear('c-cal'), W=760,H=440, L=68,R=22,T=22,B=62;
+  const pw=W-L-R, ph=H-T-B;
+  const X = v => L + v*pw, Y = v => T + ph - v*ph;
+  [0,0.25,0.5,0.75,1].forEach(v=>{
+    mk('line',{x1:L,x2:L+pw,y1:Y(v),y2:Y(v),stroke:css('--grid'),'stroke-width':1},s);
+    mk('line',{x1:X(v),x2:X(v),y1:T,y2:T+ph,stroke:css('--grid'),'stroke-width':1},s);
+    mk('text',{x:L-10,y:Y(v)+3.5,'text-anchor':'end',class:'axlbl'},s).textContent=(v*100)+'%';
+    mk('text',{x:X(v),y:T+ph+18,'text-anchor':'middle',class:'axlbl'},s).textContent=(v*100)+'%';
+  });
+  // perfect-calibration diagonal
+  mk('line',{x1:X(0),y1:Y(0),x2:X(1),y2:Y(1),stroke:css('--neutral'),
+    'stroke-width':2,'stroke-dasharray':'6 5'},s);
+  // observed path
+  let d='';
+  CAL.forEach((c,i)=>{ d += (i?' L ':'M ')+X(c.imp)+' '+Y(c.act); });
+  mk('path',{d:d,fill:'none',stroke:css('--s1'),'stroke-width':2,
+    'stroke-linejoin':'round','stroke-linecap':'round'},s);
+  // points sized by n, with 2px surface ring
+  CAL.forEach(c=>{
+    const r = 4 + Math.sqrt(c.n)/9;
+    mk('circle',{cx:X(c.imp),cy:Y(c.act),r:r,fill:css('--s1'),
+      stroke:css('--card'),'stroke-width':2},s);
+    const hit=mk('circle',{cx:X(c.imp),cy:Y(c.act),r:Math.max(r+6,12),fill:'transparent'},s);
+    bindTip(hit,'<b>'+(c.lo*100).toFixed(0)+'–'+(c.hi*100).toFixed(0)+'%</b> bucket<br>'+
+      'implied '+(c.imp*100).toFixed(1)+'% → actual '+(c.act*100).toFixed(1)+'%<br>'+
+      'gap '+pp(c.act-c.imp)+' · n='+fmt(c.n));
+  });
+  // selective direct labels: the two extremes of the effect
+  const lbl=(c,dx,dy,txt,col)=>mk('text',{x:X(c.imp)+dx,y:Y(c.act)+dy,class:'dlbl',
+    fill:col,'text-anchor':'start'},s).textContent=txt;
+  lbl(CAL[2],14,4,'longshots overpriced',css('--s2'));
+  lbl(CAL[8],-4,-16,'favourites underpriced',css('--s1'));
+  mk('text',{x:L,y:H-8,class:'axttl'},s).textContent='Implied probability (order-book mid) →';
+  mk('text',{x:14,y:T+ph/2,class:'axttl','text-anchor':'middle',
+    transform:'rotate(-90 14 '+(T+ph/2)+')'},s).textContent='Actual frequency →';
+}
+
+/* ── 3 · calibration gap (diverging bars) ─────── */
+function drawGap(){
+  const s = clear('c-gap'), W=760,H=330, L=68,R=22,T=22,B=76;
+  const pw=W-L-R, ph=H-T-B, scale=0.16;
+  const zero = T + ph/2;
+  const slot = pw/CAL.length, bw = slot-9;
+  const h = v => (Math.abs(v)/scale)*(ph/2);
+  [-0.15,-0.10,-0.05,0,0.05,0.10,0.15].forEach(v=>{
+    const y = zero - (v/scale)*(ph/2);
+    mk('line',{x1:L,x2:L+pw,y1:y,y2:y,
+      stroke: v===0?css('--line'):css('--grid'),'stroke-width':v===0?1.5:1},s);
+    mk('text',{x:L-10,y:y+3.5,'text-anchor':'end',class:'axlbl'},s)
+      .textContent=(v>0?'+':'')+(v*100).toFixed(0);
+  });
+  CAL.forEach((c,i)=>{
+    const g=c.act-c.imp, x=L+slot*i+4.5, bh=Math.max(h(g),1.5);
+    const y = g>=0 ? zero-bh : zero;
+    const col = g>=0 ? css('--s1') : css('--s2');
+    // 4px rounded data-end, squared at the zero baseline
+    const rr = Math.min(4,bh);
+    const dPath = g>=0
+      ? `M ${x} ${y+bh} L ${x} ${y+rr} Q ${x} ${y} ${x+rr} ${y} L ${x+bw-rr} ${y} Q ${x+bw} ${y} ${x+bw} ${y+rr} L ${x+bw} ${y+bh} Z`
+      : `M ${x} ${y} L ${x} ${y+bh-rr} Q ${x} ${y+bh} ${x+rr} ${y+bh} L ${x+bw-rr} ${y+bh} Q ${x+bw} ${y+bh} ${x+bw} ${y+bh-rr} L ${x+bw} ${y} Z`;
+    mk('path',{d:dPath,fill:col},s);
+    mk('text',{x:x+bw/2,y: g>=0 ? y-7 : y+bh+15,'text-anchor':'middle',
+      class:'dlbl',fill:col},s).textContent=(g>=0?'+':'')+(g*100).toFixed(1);
+    const hit=mk('rect',{x:x-3,y:T,width:bw+6,height:ph,fill:'transparent'},s);
+    bindTip(hit,'<b>'+(c.lo*100).toFixed(0)+'–'+(c.hi*100).toFixed(0)+'%</b><br>'+
+      'gap '+pp(g)+'<br>implied '+(c.imp*100).toFixed(1)+'% · actual '+(c.act*100).toFixed(1)+'%<br>n='+fmt(c.n));
+    mk('text',{x:x+bw/2,y:T+ph+22,'text-anchor':'middle',class:'axlbl'},s)
+      .textContent=(c.lo*100).toFixed(0);
+  });
+  mk('text',{x:L,y:H-8,class:'axttl'},s).textContent='Price bucket, lower bound (%) · gap in points';
+}
+
+/* ── 4 · size barbell (grouped bars) ──────────── */
+function drawSize(){
+  const s = clear('c-size'), W=760,H=340, L=62,R=22,T=22,B=68;
+  const pw=W-L-R, ph=H-T-B, max=90;
+  const totC=SIZE.reduce((a,b)=>a+b.cnt,0), totN=SIZE.reduce((a,b)=>a+b.not,0);
+  const slot=pw/SIZE.length, bw=(slot-16)/2;
+  const Y=v=>T+ph-(v/max)*ph;
+  [0,20,40,60,80].forEach(v=>{
+    mk('line',{x1:L,x2:L+pw,y1:Y(v),y2:Y(v),stroke:css('--grid'),'stroke-width':1},s);
+    mk('text',{x:L-10,y:Y(v)+3.5,'text-anchor':'end',class:'axlbl'},s).textContent=v+'%';
+  });
+  SIZE.forEach((d,i)=>{
+    const cPct=100*d.cnt/totC, nPct=100*d.not/totN;
+    [[cPct,css('--s1'),0,'count'],[nPct,css('--s2'),bw+2,'notional']].forEach(([v,col,off,which])=>{
+      const x=L+slot*i+7+off, bh=Math.max((v/max)*ph,1.5), y=Y(v), rr=Math.min(4,bh);
+      mk('path',{d:`M ${x} ${y+bh} L ${x} ${y+rr} Q ${x} ${y} ${x+rr} ${y} L ${x+bw-rr} ${y} Q ${x+bw} ${y} ${x+bw} ${y+rr} L ${x+bw} ${y+bh} Z`,fill:col},s);
+      mk('text',{x:x+bw/2,y:y-7,'text-anchor':'middle',class:'dlbl',fill:col},s)
+        .textContent=v.toFixed(1);
+      const hit=mk('rect',{x:x-2,y:T,width:bw+4,height:ph,fill:'transparent'},s);
+      bindTip(hit,'<b>'+d.b+' contracts</b><br>'+which+' share '+v.toFixed(1)+'%<br>'+
+        (which==='count' ? fmt(d.cnt)+' trades' : '$'+fmt(Math.round(d.not))));
+    });
+    mk('text',{x:L+slot*i+slot/2,y:T+ph+20,'text-anchor':'middle',class:'axlbl'},s).textContent=d.b;
+  });
+  mk('text',{x:L,y:H-10,class:'axttl'},s).textContent='Trade size (contracts) · share of total (%)';
+}
+
+/* ── 5 · markouts (diverging horizontal bars) ─── */
+function drawMk(){
+  const s = clear('c-mk'), W=760,H=330, L=132,R=54,T=18,B=44;
+  const pw=W-L-R, ph=H-T-B, lim=6;
+  const zeroX = L + (0+lim)/(2*lim)*pw;
+  const X = v => L + ((v+lim)/(2*lim))*pw;
+  const slot = ph/MK.length, bh = Math.min(slot-7, 20);
+  [-6,-4,-2,0,2,4].forEach(v=>{
+    mk('line',{x1:X(v),x2:X(v),y1:T,y2:T+ph,
+      stroke: v===0?css('--line'):css('--grid'),'stroke-width':v===0?1.5:1},s);
+    mk('text',{x:X(v),y:T+ph+16,'text-anchor':'middle',class:'axlbl'},s)
+      .textContent=(v>0?'+':'')+v+'¢';
+  });
+  MK.forEach((d,i)=>{
+    const y=T+slot*i+(slot-bh)/2, w=Math.max(Math.abs(X(d.v)-zeroX),1.5);
+    const x=d.v>=0?zeroX:zeroX-w, col=d.v>=0?css('--s1'):css('--s2'), rr=Math.min(4,w);
+    const dPath = d.v>=0
+      ? `M ${x} ${y} L ${x+w-rr} ${y} Q ${x+w} ${y} ${x+w} ${y+rr} L ${x+w} ${y+bh-rr} Q ${x+w} ${y+bh} ${x+w-rr} ${y+bh} L ${x} ${y+bh} Z`
+      : `M ${x+rr} ${y} L ${x+w} ${y} L ${x+w} ${y+bh} L ${x+rr} ${y+bh} Q ${x} ${y+bh} ${x} ${y+bh-rr} L ${x} ${y+rr} Q ${x} ${y} ${x+rr} ${y} Z`;
+    mk('path',{d:dPath,fill:col},s);
+    mk('text',{x:L-12,y:y+bh/2+3.5,'text-anchor':'end',class:'axlbl'},s).textContent=d.lab;
+    mk('text',{x:d.v>=0?x+w+7:x-7,y:y+bh/2+3.5,class:'dlbl',fill:col,
+      'text-anchor':d.v>=0?'start':'end'},s).textContent=(d.v>=0?'+':'')+d.v.toFixed(2);
+    const hit=mk('rect',{x:L,y:y-3,width:pw,height:bh+6,fill:'transparent'},s);
+    bindTip(hit,'<b>'+d.lab+'</b><br>markout '+(d.v>=0?'+':'')+d.v.toFixed(2)+'¢ at 1 min<br>'+fmt(d.n)+' maker fills');
+  });
+  mk('text',{x:L,y:H-8,class:'axttl'},s).textContent='Maker markout, cents per contract · 12 July snapshot';
+}
+
+/* ── 6 · dislocations per day ─────────────────── */
+function drawDis(){
+  const s = clear('c-dis'), W=760,H=300, L=62,R=22,T=22,B=62;
+  const pw=W-L-R, ph=H-T-B, max=290;
+  const slot=pw/DIS.length, bw=slot-10;
+  const Y=v=>T+ph-(v/max)*ph;
+  [0,50,100,150,200,250].forEach(v=>{
+    mk('line',{x1:L,x2:L+pw,y1:Y(v),y2:Y(v),stroke:css('--grid'),'stroke-width':1},s);
+    mk('text',{x:L-10,y:Y(v)+3.5,'text-anchor':'end',class:'axlbl'},s).textContent=v;
+  });
+  // shade the known data gap
+  DIS.forEach((d,i)=>{
+    const x=L+slot*i+5, v=d[1];
+    if(v>0){
+      const bh=Math.max((v/max)*ph,2), y=Y(v), rr=Math.min(4,bh);
+      mk('path',{d:`M ${x} ${y+bh} L ${x} ${y+rr} Q ${x} ${y} ${x+rr} ${y} L ${x+bw-rr} ${y} Q ${x+bw} ${y} ${x+bw} ${y+rr} L ${x+bw} ${y+bh} Z`,
+        fill:css('--s1')},s);
+      mk('text',{x:x+bw/2,y:y-7,'text-anchor':'middle',class:'dlbl',fill:css('--s1')},s).textContent=v;
+    }
+    const hit=mk('rect',{x:x-2,y:T,width:bw+4,height:ph,fill:'transparent'},s);
+    bindTip(hit,'<b>'+d[0]+'</b><br>'+v+' executable signal'+(v===1?'':'s'));
+    if(i%2===0||v>0)
+      mk('text',{x:x+bw/2,y:T+ph+18,'text-anchor':'middle',class:'axlbl'},s).textContent=d[0];
+  });
+  mk('text',{x:L,y:H-8,class:'axttl'},s).textContent='Executable cross-venue signals per day · 1–12 July absent (scanner defect)';
+}
+
+/* ── calibration table ────────────────────────── */
+function fillTable(){
+  const tb=document.getElementById('tb-cal');
+  tb.innerHTML = CAL.map(c=>{
+    const g=c.act-c.imp, cls=g>=0?'pos':'neg';
+    const read = g>=0 ? 'Underpriced' : 'Overpriced';
+    return `<tr><td style="font-family:var(--mono);font-size:11.5px">${(c.lo*100).toFixed(0)}–${(c.hi*100).toFixed(0)}%</td>`+
+      `<td class="n">${fmt(c.n)}</td><td class="n">${(c.imp*100).toFixed(2)}%</td>`+
+      `<td class="n">${(c.act*100).toFixed(2)}%</td>`+
+      `<td class="n ${cls}">${pp(g)}</td><td class="${cls}">${read}</td></tr>`;
+  }).join('');
+}
+
+function drawAll(){ drawVol(); drawCal(); drawGap(); drawSize(); drawMk(); drawDis(); }
+fillTable(); drawAll();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
+</script>
